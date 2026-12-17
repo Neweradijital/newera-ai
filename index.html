@@ -278,9 +278,10 @@ input[type=color]{padding:4px;height:48px}
   <div class="ectl"><button class="playb" id="ePlay" aria-label="Oynat"><svg viewBox="0 0 24 24" id="ePlayI"><path d="M7 4l13 8-13 8z"/></svg></button><input type="range" id="eScrub" min="0" max="1" step="0.01" value="0" aria-label="Zaman"><span class="tc" id="eTime">0:00 / 0:00</span><button class="mini" id="eUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" style="min-width:42px;padding:6px 10px">↶</button><button class="mini" id="eRedo" title="İleri al (Ctrl+Y)" aria-label="İleri al" style="min-width:42px;padding:6px 10px">↷</button></div>
   <div class="tl" id="eTl"></div>
   <div class="trk" id="eTrk"></div>
-  <div class="etabs" role="tablist" id="eTabs"><button data-p="klip" aria-selected="true">Klip</button><button data-p="efekt" aria-selected="false">Efekt</button><button data-p="katman" aria-selected="false">Katman</button><button data-p="yazi" aria-selected="false">Yazı</button><button data-p="alt" aria-selected="false">Altyazı</button><button data-p="ses" aria-selected="false">Ses kaydı</button><button data-p="muzik" aria-selected="false">Müzik</button><button data-p="format" aria-selected="false">Format</button><button data-p="proje" aria-selected="false">💾 Proje</button></div>
+  <div class="etabs" role="tablist" id="eTabs"><button data-p="sablon" aria-selected="false">✨ Şablon</button><button data-p="klip" aria-selected="true">Klip</button><button data-p="efekt" aria-selected="false">Efekt</button><button data-p="katman" aria-selected="false">Katman</button><button data-p="yazi" aria-selected="false">Yazı</button><button data-p="alt" aria-selected="false">Altyazı</button><button data-p="ses" aria-selected="false">Ses kaydı</button><button data-p="muzik" aria-selected="false">Müzik</button><button data-p="format" aria-selected="false">Format</button><button data-p="proje" aria-selected="false">💾 Proje</button></div>
   <div class="card" id="eP-klip"></div>
   <div class="card" id="eP-efekt" hidden></div>
+  <div class="card" id="eP-sablon" hidden></div>
   <div class="card" id="eP-katman" hidden></div>
   <div class="card" id="eP-yazi" hidden></div>
   <div class="card" id="eP-proje" hidden>
@@ -302,6 +303,7 @@ input[type=color]{padding:4px;height:48px}
   <div class="card" id="eP-ses" hidden>
     <p class="lead">Dış ses, seslendirme ya da konuşma ekle. Telefonun <b>Ses Kaydedici</b> uygulamasıyla kaydet (veya WhatsApp sesli mesajı, bir video) ve buradan seç. Oynatma noktasına yerleşir.</p>
     <label for="eVoF">Ses kaydı seç</label><input type="file" id="eVoF" accept="audio/*,video/*,.m4a,.mp3,.wav,.ogg,.opus,.aac">
+    <label>🔊 Efekt sesleri (oynatma noktasına eklenir)</label><div class="fx" id="eSfx"></div><button class="mini" id="eSfxAuto" style="margin-top:8px">💨 Tüm geçişlere “whoosh” ekle</button>
     <div id="eVoL" style="margin-top:10px"></div>
     <label style="display:flex;gap:10px;align-items:center;font-weight:500;margin-top:12px"><input type="checkbox" id="eDuck" checked style="width:22px;height:22px"> Konuşma varken müziği kıs</label>
     <button class="mini" id="eVoMetin" style="margin-top:8px">✦ Seslendirme metni yaz (AI)</button>
@@ -768,7 +770,7 @@ const E={clips:[],texts:[],voices:[],mus:null,fmt:'9:16',fit:'cover',q:720,bg:'#
 const cv=$('#eCv'),g=cv.getContext('2d');
 let ac=null,master=null,dest=null;
 const fmtT=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
-const clen=c=>(c.out-c.in)/c.speed;
+function clen(c){return curved(c)?cmap(c).L:(c.out-c.in)/c.speed}
 const total=()=>E.clips.reduce((a,c)=>a+clen(c),0);
 const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
 function at(t){let s=0;for(let i=0;i<E.clips.length;i++){const c=E.clips[i],l=clen(c);if(t<s+l||i===E.clips.length-1)return {c,s,i};s+=l}return {c:null,s:0,i:-1}}
@@ -822,9 +824,10 @@ function draw(){const [bw,bh]=FMT[E.fmt],m=E.q/720;const W=Math.round(bw*m/2)*2,
     let sc=1,tx=0,ty=0,rot=0,flip=1;
     if(fx==='zoomin')sc=1+.16*p;if(fx==='zoomout')sc=1.16-.16*p;if(fx==='pan'){sc=1.15;tx=(p-.5)*W*.12}
     if(fx==='nabiz')sc=1+.05*Math.pow(Math.max(0,Math.cos(lt*Math.PI*2)),8);if(fx==='titre'){tx=(R()-.5)*W*.025;ty=(R()-.5)*H*.02;sc=1.04}if(fx==='ayna')flip=-1;
+    if(c.kf){const q=ease(p),K=c.kf;sc*=(K.z0+(K.z1-K.z0)*q)/100;tx+=(K.x0+(K.x1-K.x0)*q)*W/100;ty+=(K.y0+(K.y1-K.y0)*q)*H/100}
     if(inT&&tr==='zoom')sc*=1+.4*(1-kk);if(inT&&tr==='kaydir')tx+=W*(1-kk);if(inT&&tr==='donus'){rot=(1-kk)*.5;sc*=1+.5*(1-kk)}if(inT&&tr==='glitch')tx+=(R()-.5)*W*.1*(1-kk);
     const paint=(mode,ff)=>{g.save();g.filter=ff;g.translate(W/2+tx,H/2+ty);g.rotate(rot);g.scale(sc*flip,sc);g.translate(-W/2,-H/2);fitDraw(c.el,sw,sh,W,H,mode);g.restore()};
-    if(E.fit==='blur')paint('cover',f+' blur(28px) brightness(55%)');paint(E.fit==='cover'?'cover':'contain',f);g.filter='none';
+    if(c.ck&&c.ck.on)ckDraw(c,sw,sh,W,H,f,{tx,ty,sc,rot,flip});else{if(E.fit==='blur')paint('cover',f+' blur(28px) brightness(55%)');paint(E.fit==='cover'?'cover':'contain',f)}g.filter='none';
     if(fx==='neon'){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.25;g.filter='blur(14px)';g.drawImage(cv,0,0);g.restore();g.filter='none'}
     if(fx==='bulanik'){g.save();g.globalCompositeOperation='screen';g.globalAlpha=.35;g.filter='blur(18px)';g.drawImage(cv,0,0);g.restore();g.filter='none'}}
   // kare üstü efektler
@@ -848,7 +851,7 @@ function startAudio(){stopAudio();if(!ac)return;const now=ac.currentTime+.03,T=t
   for(const v of E.voices){const ve=v.at+v.buf.duration/1;if(ve<=E.t||v.at>=T)continue;const s=ac.createBufferSource();s.buffer=v.buf;const gv=ac.createGain();gv.gain.value=v.vol;s.connect(gv);gv.connect(master);
     s.start(now+Math.max(0,v.at-E.t),Math.max(0,E.t-v.at));E.srcs.push(s)}
   if(E.mus){const m=E.mus,s=ac.createBufferSource();s.buffer=m.buf;s.loop=true;const gm=ac.createGain();gm.gain.setValueAtTime(m.vol,now);s.connect(gm);gm.connect(master);
-    if(E.duck)for(const v of E.voices){const a=v.at,b=v.at+v.buf.duration;if(b<=E.t)continue;gm.gain.setTargetAtTime(m.vol*.22,now+Math.max(0,a-E.t-.15),.08);gm.gain.setTargetAtTime(m.vol,now+Math.max(0,b-E.t),.3)}
+    if(E.duck)for(const v of E.voices.filter(x=>!x.sfx)){const a=v.at,b=v.at+v.buf.duration;if(b<=E.t)continue;gm.gain.setTargetAtTime(m.vol*.22,now+Math.max(0,a-E.t-.15),.08);gm.gain.setTargetAtTime(m.vol,now+Math.max(0,b-E.t),.3)}
     if(T-E.t>1.6)gm.gain.setTargetAtTime(0,now+(T-E.t)-1.4,.4);
     s.start(now,(m.off+E.t)%m.buf.duration);E.srcs.push(s)}}
 function stopAudio(){E.srcs.forEach(s=>{try{s.stop()}catch{}});E.srcs=[]}
@@ -856,16 +859,16 @@ function stopAudio(){E.srcs.forEach(s=>{try{s.stop()}catch{}});E.srcs=[]}
 // ---- oynatma
 function setPlayIcon(){$('#ePlayI').innerHTML=E.playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4l13 8-13 8z"/>'}
 function startClip(){const {c,s}=at(E.t);E.cur=c;E.cs=s;E.clips.forEach(x=>{if(x.kind==='video'&&x.el!==c.el)x.el.pause()});
-  if(c.kind==='video'){route2(c.el);setVol(c.el,c.vol);c.el.playbackRate=c.speed;c.el.currentTime=c.in+(E.t-s)*c.speed;c.el.play().catch(()=>{})}E.last=performance.now()}
+  if(c.kind==='video'){route2(c.el);setVol(c.el,c.vol);{const src=srcAt(c,E.t-s);c.el.playbackRate=rateAt(c,src);c.el.currentTime=src}c.el.play().catch(()=>{})}E.last=performance.now()}
 function edPlay(){if(!E.clips.length)return;ensureAudio();if(E.t>=total()-.05)E.t=0;E.playing=true;setPlayIcon();startClip();startAudio();requestAnimationFrame(loop)}
 function edPause(){E.playing=false;setPlayIcon();E.clips.forEach(x=>x.kind==='video'&&x.el.pause());stopAudio();draw()}
 function loop(now){if(!E.playing)return;const c=E.cur,L=clen(c);
-  if(c.kind==='video'&&!c.el.seeking)E.t=E.cs+(c.el.currentTime-c.in)/c.speed;else if(c.kind!=='video')E.t+=(now-E.last)/1000;E.last=now;
+  if(c.kind==='video'&&!c.el.seeking){E.t=E.cs+localAt(c,c.el.currentTime);if(curved(c)){const r=rateAt(c,c.el.currentTime);if(Math.abs(c.el.playbackRate-r)>.01)c.el.playbackRate=r}}else if(c.kind!=='video')E.t+=(now-E.last)/1000;E.last=now;
   if(E.t>=E.cs+L-.02||(c.kind==='video'&&(c.el.ended||c.el.currentTime>=c.out))){if(c.kind==='video')c.el.pause();E.t=E.cs+L+.001;
     if(E.t>=total()-.01){E.t=total();edPause();E.onEnd?.();return}startClip()}
   draw();requestAnimationFrame(loop)}
 function edSeek(t){const T=total();E.t=Math.min(Math.max(0,t),T);if(E.playing)edPause();const {c,s}=at(E.t);
-  if(c?.kind==='video'){c.el.currentTime=Math.min(c.out-.01,c.in+(E.t-s)*c.speed);c.el.addEventListener('seeked',draw,{once:true})}draw()}
+  if(c?.kind==='video'){c.el.currentTime=Math.min(c.out-.01,srcAt(c,E.t-s));c.el.addEventListener('seeked',draw,{once:true})}draw()}
 $('#ePlay').onclick=()=>E.playing?edPause():edPlay();
 $('#eScrub').oninput=e=>edSeek(+e.target.value);
 $('#eAdd1').onclick=()=>$('#eFiles').click();
@@ -879,7 +882,7 @@ $('#eTl').onclick=e=>{if(e.target.closest('#eAdd'))return $('#eFiles').click();c
   let s=0;for(const c of E.clips){if(c.id===E.sel)break;s+=clen(c)}edSeek(s+.01);if(!['klip','efekt'].includes(E.panel))showPanel('klip');edRender()};
 
 // ---- paneller
-function showPanel(p){E.panel=p;document.querySelectorAll('#eTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['klip','efekt','katman','yazi','alt','ses','muzik','format','proje'].forEach(x=>$('#eP-'+x).hidden=x!==p);if(p==='alt')fillSrtArs();if(p==='muzik')renderMus();if(p==='proje')renderProj();if(p==='katman')renderOv()}
+function showPanel(p){E.panel=p;document.querySelectorAll('#eTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['sablon','klip','efekt','katman','yazi','alt','ses','muzik','format','proje'].forEach(x=>$('#eP-'+x).hidden=x!==p);if(p==='sablon')renderTpl();if(p==='alt')fillSrtArs();if(p==='muzik')renderMus();if(p==='proje')renderProj();if(p==='katman')renderOv()}
 $('#eTabs').onclick=e=>{const b=e.target.closest('button');if(b)showPanel(b.dataset.p)};
 const rg=(id,l,min,max,st,v,u)=>`<div class="rg"><label for="${id}">${l}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><output>${v}${u}</output></div>`;
 const selC=()=>E.clips.find(x=>x.id===E.sel);
@@ -890,14 +893,14 @@ function renderClip(){const P=$('#eP-klip'),c=selC();
    (c.kind==='video'?rg('kIn','Baştan kes',0,c.dur.toFixed(2),.05,c.in.toFixed(2),'s')+rg('kOut','Sondan kes',0,c.dur.toFixed(2),.05,c.out.toFixed(2),'s'):rg('kOut','Süre',.5,15,.5,c.out,'s'))+
    `<div class="rg"><label for="kSp">Hız</label><select id="kSp">${[.25,.5,.75,1,1.25,1.5,2,3].map(v=>`<option value="${v}"${v===c.speed?' selected':''}>${v}x</option>`).join('')}</select><span></span></div>`+
    (c.kind==='video'?rg('kVol','Klip sesi',0,2,.05,c.vol,''):'')+rg('kB','Parlaklık',40,160,1,c.b,'%')+rg('kK','Kontrast',40,160,1,c.k,'%')+rg('kS','Doygunluk',0,200,1,c.s,'%')+
-   `<div class="bar"><button class="mini pri" data-a="bol">Oynatma noktasından böl</button><button class="mini" data-a="sol">◀ Sola</button><button class="mini" data-a="sag">Sağa ▶</button><button class="mini" data-a="kop">Kopyala</button><button class="mini" data-a="sil" style="color:#e0483f">Sil</button></div>`;
+   `<div class="bar"><button class="mini pri" data-a="bol">Oynatma noktasından böl</button><button class="mini" data-a="sol">◀ Sola</button><button class="mini" data-a="sag">Sağa ▶</button><button class="mini" data-a="kop">Kopyala</button><button class="mini" data-a="sil" style="color:#e0483f">Sil</button></div><div id="kExtra"></div>`;
   const bind=(id,fn,u)=>{const el=$('#'+id);if(el)el.oninput=()=>{fn(+el.value);el.nextElementSibling.textContent=el.value+u;renderTl();draw()}};
   bind('kIn',v=>{c.in=Math.min(v,c.out-.2);edSeek(startOf(c))},'s');bind('kOut',v=>{c.out=c.kind==='video'?Math.max(v,c.in+.2):v;edSeek(startOf(c)+clen(c)-.05)},'s');
   bind('kVol',v=>c.vol=v,'');bind('kB',v=>c.b=v,'%');bind('kK',v=>c.k=v,'%');bind('kS',v=>c.s=v,'%');
-  $('#kSp').onchange=e=>{c.speed=+e.target.value;renderTl();draw()}}
+  $('#kSp').onchange=e=>{c.speed=+e.target.value;c._cm=null;renderTl();draw()};renderClipExtra(c)}
 $('#eP-klip').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const i=E.clips.findIndex(x=>x.id===E.sel),c=E.clips[i];if(!c)return;
-  if(a==='bol'){const {c:k,s}=at(E.t);if(k!==c){$('#durum').textContent='Oynatma noktası seçili klipte değil.';return}const loc=c.in+(E.t-s)*c.speed;if(loc-c.in<.2||c.out-loc<.2)return;
-    const n={...c,id:nid('k'),in:loc,tr:'yok'};c.out=loc;E.clips.splice(i+1,0,n);E.sel=n.id}
+  if(a==='bol'){const {c:k,s}=at(E.t);if(k!==c){$('#durum').textContent='Oynatma noktası seçili klipte değil.';return}const loc=srcAt(c,E.t-s);if(loc-c.in<.2||c.out-loc<.2)return;
+    const n={...c,id:nid('k'),in:loc,tr:'yok',curve:'yok',_cm:null};c.out=loc;c.curve='yok';c._cm=null;E.clips.splice(i+1,0,n);E.sel=n.id}
   if(a==='sol'&&i>0)[E.clips[i-1],E.clips[i]]=[E.clips[i],E.clips[i-1]];
   if(a==='sag'&&i<E.clips.length-1)[E.clips[i+1],E.clips[i]]=[E.clips[i],E.clips[i+1]];
   if(a==='kop'){const n={...c,id:nid('k')};E.clips.splice(i+1,0,n);E.sel=n.id}
@@ -956,7 +959,7 @@ $('#eSrtEkle').onclick=()=>{const L=parseSrt($('#eSrt').value);if(!L.length){$('
 $('#eSrtSil').onclick=()=>{E.texts=E.texts.filter(x=>!x.cap);renderTl();draw()};
 
 // ---- ses kayıtları
-function renderVo(){$('#eVoL').innerHTML=E.voices.map(v=>`<div class="card" style="padding:10px 12px;margin-bottom:8px"><b style="font-size:14px">🎙 ${esc(v.name)}</b> <small class="ph">${v.buf.duration.toFixed(1)} sn</small>
+function renderVo(){$('#eVoL').innerHTML=E.voices.map(v=>`<div class="card" style="padding:10px 12px;margin-bottom:8px"><b style="font-size:14px">${v.sfx?"":"🎙 "}${esc(v.name)}</b> <small class="ph">${v.buf.duration.toFixed(1)} sn</small>
   ${rg('vA'+v.id,'Başlangıç',0,Math.max(1,Math.ceil(total())),.1,v.at.toFixed(1),'s')}${rg('vV'+v.id,'Ses',0,2,.05,v.vol,'')}
   <div class="bar" style="margin-top:4px"><button class="mini" data-vn="${v.id}">Başlangıç = şimdi</button><button class="mini" data-vp="${v.id}">Buradan dinle</button><button class="mini" data-vd="${v.id}" style="color:#e0483f">Sil</button></div></div>`).join('')||'<p class="ph">Henüz ses kaydı yok.</p>';
   E.voices.forEach(v=>{const a=$('#vA'+v.id),b=$('#vV'+v.id);a.oninput=()=>{v.at=+a.value;a.nextElementSibling.textContent=a.value+'s';renderTl()};b.oninput=()=>{v.vol=+b.value;b.nextElementSibling.textContent=b.value}})}
@@ -1165,7 +1168,7 @@ async function vidEl(blob){const el=document.createElement('video');el.src=URL.c
 E.ovs=[];E.osel=null;
 const STK=['🔥','⭐','💯','❤️','😍','🎉','✅','👉','⚡','🛍️','📍','☎️','💥','👑','🚚','🎁','🏷️','💎','📣','👇'];
 const OAN=[['yok','Animasyonsuz'],['belir','Belirerek'],['zipla','Zıplayarak'],['nabiz','Nabız'],['don','Dönerek'],['kay','Kayarak']];
-function drawOvs(W,H){for(const o of E.ovs){if(E.t<o.s||E.t>o.e)continue;const lt=E.t-o.s,k=ease(lt/.35),out=Math.min(1,(o.e-E.t)/.2);
+function drawOvs(W,H){for(const o0 of E.ovs){const o=o0.kf?kfOv(o0):o0;if(E.t<o.s||E.t>o.e)continue;const lt=E.t-o.s,k=ease(lt/.35),out=Math.min(1,(o.e-E.t)/.2);
   let a=o.op*Math.min(1,out),sc=1,rot=o.rot*Math.PI/180,dx=0;
   if(o.an==='belir')a*=k;if(o.an==='zipla')sc=lt<1.2?1+.35*Math.exp(-lt*5)*Math.cos(lt*16):1;if(o.an==='nabiz')sc=1+.08*Math.sin(lt*6);if(o.an==='don')rot+=(1-k)*Math.PI*1.5;if(o.an==='kay'){dx=(1-k)*W*.6;a*=k}
   g.save();g.globalAlpha=Math.max(0,a);g.translate(o.x*W+dx,o.y*H);g.rotate(rot);g.scale(sc,sc);
@@ -1182,6 +1185,7 @@ function renderOv(){const P=$('#eP-katman');if(!P)return;const o=E.ovs.find(x=>x
   <div class="bar"><button class="mini" data-oa="s">Başlangıç = şimdi</button><button class="mini" data-oa="e">Bitiş = şimdi</button><button class="mini" data-oa="tum">Tüm video boyunca</button></div>
   ${rg('oW','Boyut',3,100,1,Math.round(o.w*100),'%')}${rg('oX','Yatay',0,100,1,Math.round(o.x*100),'%')}${rg('oY','Dikey',0,100,1,Math.round(o.y*100),'%')}${rg('oR','Döndür',-180,180,1,o.rot,'°')}${rg('oO','Opaklık',10,100,1,Math.round(o.op*100),'%')}
   <div class="row"><div><label for="oAn">Animasyon</label><select id="oAn">${OAN.map(a=>`<option value="${a[0]}"${o.an===a[0]?' selected':''}>${a[1]}</option>`).join('')}</select></div>${o.kind!=='sticker'?`<div><label style="display:flex;gap:8px;align-items:center;margin-top:40px"><input type="checkbox" id="oRound" ${o.round?'checked':''} style="width:20px;height:20px"> Yuvarlak kırp</label></div>`:'<div></div>'}</div>
+  <details style="margin-top:8px"${o.kf||o.k0?" open":""}><summary style="min-height:42px;display:flex;align-items:center;font-weight:600;cursor:pointer">📍 Hareket yolu (keyframe)${o.kf?" ✓":""}</summary><p class="ph" style="margin:4px 0">1) Katmanı başlangıç yerine koy → “Başlangıç olarak kaydet”. 2) Bitiş yerine sürükle/boyutlandır → “Bitiş olarak kaydet”. Katman bu yolda hareket eder.</p><div class="bar" style="margin-top:4px"><button class="mini" data-oa="k0">① Başlangıç olarak kaydet${o.k0?" ✓":""}</button><button class="mini pri" data-oa="k1">② Bitiş olarak kaydet</button>${o.kf?'<button class="mini" data-oa="kfx">Hareketi kaldır</button>':""}</div></details>
   <div class="bar"><button class="mini" data-oa="ust">Öne getir</button><button class="mini" data-oa="kop">Kopyala</button><button class="mini" data-oa="sil" style="color:#e0483f">Katmanı sil</button></div>`:'')+
   '<input type="file" id="oFile" accept="image/*" hidden>';
   if(!o)return;
@@ -1200,6 +1204,9 @@ $('#eP-katman').onclick=e=>{const t=e.target;
   if(a==='s')o.s=+E.t.toFixed(1);if(a==='e')o.e=+E.t.toFixed(1);if(a==='tum'){o.s=0;o.e=+total().toFixed(1)}
   if(a==='ust'){E.ovs=E.ovs.filter(x=>x!==o);E.ovs.push(o)}
   if(a==='kop'){const n={...o,id:nid('o'),x:Math.min(.95,o.x+.06),y:Math.min(.95,o.y+.06)};E.ovs.push(n);E.osel=n.id}
+  if(a==='k0'){o.k0={x:o.x,y:o.y,w:o.w,rot:o.rot};$('#durum').textContent='Başlangıç kaydedildi — şimdi katmanı bitiş yerine taşı.'}
+  if(a==='k1'){const k0=o.k0||{x:o.x,y:o.y,w:o.w,rot:o.rot};const n={...o,kf:{x:o.x,y:o.y,w:o.w,rot:o.rot},...k0};delete n.k0;Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,n);edSeek(o.s);setTimeout(edPlay,60)}
+  if(a==='kfx'){delete o.kf;delete o.k0}
   if(a==='sil'){E.ovs=E.ovs.filter(x=>x!==o);E.osel=null}
   renderOv();renderTl();draw()};
 $('#eP-katman').onchange=async e=>{if(e.target.id!=='oFile')return;const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -1214,7 +1221,7 @@ $('#eP-katman').onchange=async e=>{if(e.target.id!=='oFile')return;const f=e.tar
 
 // ================= GERİ AL / İLERİ AL =================
 const UND=[],RED=[];let lastSig='',lastSnap=null,restoring=false;
-const sig=()=>JSON.stringify({c:E.clips.map(c=>[c.id,c.in,c.out,c.speed,c.vol,c.b,c.k,c.s,c.fx,c.tr]),t:E.texts.map(x=>[x.id,x.text,x.s,x.e,x.pos,x.st,x.an,x.col,x.bgc,x.size]),v:E.voices.map(v=>[v.id,v.at,v.vol]),m:E.mus?[E.mus.id,E.mus.v,E.mus.vol,E.mus.off]:0,o:E.ovs.map(o=>[o.id,o.s,o.e,o.x,o.y,o.w,o.rot,o.op,o.an,o.round]),f:[E.fmt,E.fit,E.bg,E.q]});
+const sig=()=>JSON.stringify({c:E.clips.map(c=>[c.id,c.in,c.out,c.speed,c.vol,c.b,c.k,c.s,c.fx,c.tr,c.curve,JSON.stringify(c.kf||0),c.ck?[c.ck.on,c.ck.col,c.ck.tol,c.ck.soft,!!c.ck.bgEl]:0]),t:E.texts.map(x=>[x.id,x.text,x.s,x.e,x.pos,x.st,x.an,x.col,x.bgc,x.size]),v:E.voices.map(v=>[v.id,v.at,v.vol]),m:E.mus?[E.mus.id,E.mus.v,E.mus.vol,E.mus.off]:0,o:E.ovs.map(o=>[o.id,o.s,o.e,o.x,o.y,o.w,o.rot,o.op,o.an,o.round,JSON.stringify(o.kf||0)]),f:[E.fmt,E.fit,E.bg,E.q]});
 const snap=()=>({clips:E.clips.map(c=>({...c})),texts:E.texts.map(x=>({...x})),voices:E.voices.map(v=>({...v})),mus:E.mus?{...E.mus}:null,ovs:E.ovs.map(o=>({...o})),fmt:E.fmt,fit:E.fit,bg:E.bg,q:E.q,sel:E.sel,tsel:E.tsel,osel:E.osel});
 function applySnap(s){restoring=true;if(E.playing)edPause();E.clips=s.clips.map(c=>({...c}));E.texts=s.texts.map(x=>({...x}));E.voices=s.voices.map(v=>({...v}));E.mus=s.mus?{...s.mus}:null;E.ovs=s.ovs.map(o=>({...o}));
   Object.assign(E,{fmt:s.fmt,fit:s.fit,bg:s.bg,q:s.q,sel:s.sel,tsel:s.tsel,osel:s.osel});$('#eFmt').value=E.fmt;$('#eFit').value=E.fit;$('#eBg').value=E.bg;$('#eQ').value=String(E.q);
@@ -1237,7 +1244,7 @@ const dbGet=(s,k)=>tx(s,'readonly',o=>o.get(k)),dbAll=s=>tx(s,'readonly',o=>o.ge
 async function blobOf(x){if(x.file)return x.file;const src=x.el?.src||x.src||x.th;if(!src)return null;try{return await (await fetch(src)).blob()}catch{return null}}
 async function projSave(name){if(!E.clips.length&&!E.ovs.length){$('#prD').textContent='Kaydedilecek bir şey yok.';return}
   const id=curProj?.id||nid('p');const mk=(p,i)=>id+':'+p+i;const media=[];
-  const byEl=new Map();const clips=[];for(const [i,c] of E.clips.entries()){const {el,file,...rest}=c;let key=c._mk||byEl.get(c.el);if(!key){key=mk('c',i+'-'+c.id);const b=await blobOf(c);if(b)media.push([key,b])}byEl.set(c.el,key);c._mk=key;clips.push({...rest,_mk:key})}
+  const byEl=new Map();const clips=[];for(const [i,c] of E.clips.entries()){const {el,file,...rest}=c;let key=c._mk||byEl.get(c.el);if(!key){key=mk('c',i+'-'+c.id);const b=await blobOf(c);if(b)media.push([key,b])}byEl.set(c.el,key);c._mk=key;const ck=rest.ck?{...rest.ck}:undefined;if(ck)delete ck.bgEl;delete rest._cm;clips.push({...rest,ck,_mk:key})}
   const ovs=[];for(const [i,o] of E.ovs.entries()){const {el,file,...rest}=o;if(o.kind==='sticker'){ovs.push(rest);continue}let key=o._mk;if(!key){key=mk('o',i+'-'+o.id);const b=await blobOf(o);if(b)media.push([key,b])}o._mk=key;ovs.push({...rest,_mk:key})}
   const voices=[];for(const [i,v] of E.voices.entries()){const {buf,file,...rest}=v;let key=v._mk;if(!key&&file){key=mk('v',i+'-'+v.id);media.push([key,file])}v._mk=key;voices.push({...rest,_mk:key})}
   let mus=null;if(E.mus){const {buf,file,...rest}=E.mus;let key=E.mus._mk;if(E.mus.id==='dosya'&&!key&&file){key=mk('m',0);media.push([key,file])}E.mus._mk=key;mus={...rest,_mk:key}}
@@ -1249,11 +1256,11 @@ async function projSave(name){if(!E.clips.length&&!E.ovs.length){$('#prD').textC
   catch(e){$('#prD').textContent='Kaydedilemedi: '+(e?.name==='QuotaExceededError'?'cihazda yer kalmadı, eski projeleri sil.':(e?.message||e))}}
 async function projLoad(id){const p=await dbGet('p',id);if(!p)return;if(E.playing)edPause();$('#prD').textContent='Proje açılıyor…';
   const url=async k=>{const b=k&&await dbGet('m',k);return b?URL.createObjectURL(b):null},blob=k=>k?dbGet('m',k):null;
-  const elBy={};const clips=[];for(const c of p.st.clips){if(elBy[c._mk]){clips.push({...c,el:elBy[c._mk]});continue}const u=await url(c._mk);if(!u)continue;let el;
+  const elBy={};const clips=[];for(const c of p.st.clips){if(c.ck&&c.ck.bgFile){const bi=new Image();bi.src=URL.createObjectURL(c.ck.bgFile);c.ck.bgEl=bi}if(elBy[c._mk]){clips.push({...c,el:elBy[c._mk]});continue}const u=await url(c._mk);if(!u)continue;let el;
     if(c.kind==='video'){el=document.createElement('video');el.src=u;el.playsInline=true;el.preload='auto';await new Promise(r=>{el.onloadedmetadata=r;el.onerror=r})}else{el=new Image();el.src=u;try{await el.decode()}catch{}}
     elBy[c._mk]=el;clips.push({...c,el})}
   const ovs=[];for(const o of p.st.ovs||[]){if(o.kind==='sticker'){ovs.push({...o});continue}const u=o.src&&!o._mk?o.src:await url(o._mk);if(!u)continue;const el=new Image();el.src=u;try{await el.decode()}catch{}ovs.push({...o,el})}
-  ensureAudio();const voices=[];for(const v of p.st.voices||[]){const b=await blob(v._mk);if(!b)continue;try{voices.push({...v,file:b,buf:await decode(b)})}catch{}}
+  ensureAudio();const voices=[];for(const v of p.st.voices||[]){if(v.sfx){try{voices.push({...v,buf:await genSfx(v.sfx)})}catch{}continue}const b=await blob(v._mk);if(!b)continue;try{voices.push({...v,file:b,buf:await decode(b)})}catch{}}
   let mus=null;const m=p.st.mus;if(m){try{if(m.id==='dosya'){const b=await blob(m._mk);if(b)mus={...m,file:b,buf:await decode(b)}}else{const st=MUS.find(x=>x.id===m.id);if(st)mus={...m,buf:await genMusic(st,m.v||0,8)}}}catch{}}
   UND.length=0;RED.length=0;
   Object.assign(E,{clips,texts:p.st.texts||[],voices,mus,ovs,fmt:p.st.fmt,fit:p.st.fit,bg:p.st.bg,q:p.st.q||720,duck:p.st.duck!==false,sel:clips[0]?.id||null,tsel:null,osel:null,t:0});
@@ -1270,6 +1277,126 @@ $('#eP-proje').onclick=async e=>{const t=e.target;
   const a=t.closest('[data-pa]');if(a)return projLoad(a.dataset.pa);
   const d=t.closest('[data-pd]');if(d){if(pdConfirm!==d.dataset.pd){pdConfirm=d.dataset.pd;d.textContent='Emin misin?';setTimeout(()=>{if(pdConfirm===d.dataset.pd){pdConfirm=null;renderProj()}},3000);return}pdConfirm=null;projDel(d.dataset.pd)}};
 function projDirty(){if(!curProj)return;clearTimeout(dirtyT);dirtyT=setTimeout(()=>{if(curProj&&!E.playing&&!E.exp)projSave(curProj.name)},4000)}
+
+// ================= HIZ EĞRİLERİ =================
+const CURV=[['yok','Sabit hız'],['montaj','Montaj (hızlı–yavaş–hızlı)'],['kahraman','Kahraman (aniden yavaşla)'],['isinlan','Işınlanma (ortada hızlan)'],['yavasla','Giderek yavaşla'],['hizlan','Giderek hızlan']];
+const CURVF={montaj:p=>.35+1.9*Math.pow(Math.abs(2*p-1),1.5),kahraman:p=>.28+1.6/(1+Math.exp((p-.42)*22)),isinlan:p=>.6+2.6*Math.exp(-Math.pow((p-.5)/.14,2)),yavasla:p=>1.7-1.35*p,hizlan:p=>.4+1.9*p};
+function cmap(c){const key=[c.in,c.out,c.speed,c.curve].join();if(c._cm&&c._cm.key===key)return c._cm;const f=CURVF[c.curve],N=60,D=c.out-c.in,dt=D/N,r=[],cum=[0];
+  for(let i=0;i<N;i++){r.push(Math.min(8,Math.max(.1,f((i+.5)/N)*c.speed)));cum.push(cum[i]+dt/r[i])}c._cm={key,N,dt,r,cum,L:cum[N]};return c._cm}
+const curved=c=>c.kind==='video'&&c.curve&&c.curve!=='yok'&&CURVF[c.curve];
+function srcAt(c,u){if(!curved(c))return c.in+u*c.speed;const m=cmap(c);u=Math.max(0,Math.min(m.L,u));let i=0;while(i<m.N-1&&m.cum[i+1]<u)i++;return c.in+i*m.dt+(u-m.cum[i])*m.r[i]}
+function localAt(c,src){if(!curved(c))return (src-c.in)/c.speed;const m=cmap(c),x=Math.max(0,src-c.in),i=Math.min(m.N-1,Math.floor(x/m.dt));return m.cum[i]+(x-i*m.dt)/m.r[i]}
+function rateAt(c,src){if(!curved(c))return c.speed;const m=cmap(c),i=Math.min(m.N-1,Math.max(0,Math.floor((src-c.in)/m.dt)));return m.r[i]}
+
+// ================= KEYFRAME: kamera ve katman hareketi =================
+function kfOv(o){const q=ease((E.t-o.s)/Math.max(.1,o.e-o.s)),k=o.kf;return {...o,x:o.x+(k.x-o.x)*q,y:o.y+(k.y-o.y)*q,w:o.w+(k.w-o.w)*q,rot:o.rot+(k.rot-o.rot)*q}}
+
+// ================= YEŞİL PERDE (renk anahtarı) =================
+let ocv=null;
+function ckDraw(c,sw,sh,W,H,f,T){const k=c.ck;
+  if(k.bgEl&&k.bgEl.naturalWidth){g.filter='none';fitDraw(k.bgEl,k.bgEl.naturalWidth,k.bgEl.naturalHeight,W,H,'cover')}
+  const s=Math.min(1,640/Math.max(W,H)),w=Math.round(W*s),h=Math.round(H*s);if(!ocv)ocv=document.createElement('canvas');if(ocv.width!==w||ocv.height!==h){ocv.width=w;ocv.height=h}
+  const q=ocv.getContext('2d',{willReadFrequently:true});q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w,h);q.save();q.filter=f;q.scale(s,s);q.translate(W/2+T.tx,H/2+T.ty);q.rotate(T.rot);q.scale(T.sc*T.flip,T.sc);q.translate(-W/2,-H/2);
+  const sc=E.fit==='cover'?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh);q.drawImage(c.el,(W-sw*sc)/2,(H-sh*sc)/2,sw*sc,sh*sc);q.restore();q.filter='none';
+  const id=q.getImageData(0,0,w,h),d=id.data,n=parseInt(k.col.slice(1),16),kr=n>>16,kg=n>>8&255,kb=n&255,t1=k.tol*4.4,t2=t1+k.soft*4.4+1,gk=kg>kr&&kg>kb,bk=kb>kr&&kb>kg;
+  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const dr=d[i]-kr,dg=d[i+1]-kg,db=d[i+2]-kb,dist=Math.sqrt(dr*dr+dg*dg+db*db);
+    if(dist<t1){d[i+3]=0;continue}if(dist<t2)d[i+3]=d[i+3]*(dist-t1)/(t2-t1);
+    if(gk&&d[i+1]>Math.max(d[i],d[i+2]))d[i+1]=Math.max(d[i],d[i+2]);if(bk&&d[i+2]>Math.max(d[i],d[i+1]))d[i+2]=Math.max(d[i],d[i+1])}
+  q.putImageData(id,0,0);g.drawImage(ocv,0,0,W,H)}
+
+// ---- Klip paneline ek: hız eğrisi, kamera keyframe, yeşil perde
+function renderClipExtra(c){const X=$('#kExtra');if(!X)return;const kf=c.kf||{z0:100,x0:0,y0:0,z1:100,x1:0,y1:0},ck=c.ck||{on:false,col:'#00ff00',tol:28,soft:14};
+  X.innerHTML=(c.kind==='video'?`<div class="rg"><label for="kCv">Hız eğrisi</label><select id="kCv">${CURV.map(v=>`<option value="${v[0]}"${(c.curve||'yok')===v[0]?' selected':''}>${v[1]}</option>`).join('')}</select><span></span></div>`:'')+
+  `<details style="margin-top:10px"${c.kf?' open':''}><summary style="min-height:42px;display:flex;align-items:center;font-weight:600;cursor:pointer">🎥 Kamera hareketi (keyframe)</summary>
+   <p class="ph" style="margin:4px 0">Klibin başındaki ve sonundaki kadrajı ayarla; aradaki hareket yumuşakça hesaplanır.</p>
+   <b style="font-size:13px">Başlangıç</b>${rg('kz0','Yakınlık',100,250,1,kf.z0,'%')}${rg('kx0','Yatay',-40,40,1,kf.x0,'')}${rg('ky0','Dikey',-40,40,1,kf.y0,'')}
+   <b style="font-size:13px">Bitiş</b>${rg('kz1','Yakınlık',100,250,1,kf.z1,'%')}${rg('kx1','Yatay',-40,40,1,kf.x1,'')}${rg('ky1','Dikey',-40,40,1,kf.y1,'')}
+   <div class="bar"><button class="mini" id="kfPlay">▶ Hareketi izle</button><button class="mini" id="kfReset">Sıfırla</button></div></details>
+  <details style="margin-top:6px"${ck.on?' open':''}><summary style="min-height:42px;display:flex;align-items:center;font-weight:600;cursor:pointer">🟩 Yeşil perde (arka planı sil)</summary>
+   <p class="ph" style="margin:4px 0">Yeşil ya da mavi fon önünde çekilmiş görüntünün fonunu siler, yerine istediğin resmi koyar.</p>
+   <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="ckOn" ${ck.on?'checked':''} style="width:22px;height:22px"> Açık</label>
+   <div class="row"><div><label for="ckCol">Silinecek renk</label><input type="color" id="ckCol" value="${esc(ck.col)}"></div><div><label>&nbsp;</label><button class="mini" id="ckPick" style="width:100%">🎯 Önizlemeden renk seç</button></div></div>
+   ${rg('ckTol','Hassasiyet',1,80,1,ck.tol,'')}${rg('ckSoft','Kenar yumuşaklığı',0,60,1,ck.soft,'')}
+   <div class="bar"><button class="mini" id="ckBg">🖼 Yeni arka plan resmi</button>${ck.bgEl?'<button class="mini" id="ckBgDel">Arka planı kaldır</button>':''}</div><input type="file" id="ckFile" accept="image/*" hidden></details>`;
+  const upd=(o,fn)=>{fn();draw()};
+  if($('#kCv'))$('#kCv').onchange=e=>{c.curve=e.target.value;c._cm=null;renderTl();edSeek(startOf(c));setTimeout(edPlay,60)};
+  ['z0','x0','y0','z1','x1','y1'].forEach(k=>{const el=$('#k'+k);el.oninput=()=>{c.kf={...(c.kf||kf),[k]:+el.value};el.nextElementSibling.textContent=el.value+(k[0]==='z'?'%':'');const s=startOf(c);edSeek(k.endsWith('0')?s+.02:s+clen(c)-.05)}});
+  $('#kfPlay').onclick=()=>{edSeek(startOf(c));setTimeout(edPlay,40)};$('#kfReset').onclick=()=>{delete c.kf;renderClipExtra(c);draw()};
+  const setCk=p=>{c.ck={...(c.ck||ck),...p};draw()};
+  $('#ckOn').onchange=e=>setCk({on:e.target.checked});$('#ckCol').oninput=e=>setCk({col:e.target.value,on:true});
+  ['Tol','Soft'].forEach(n=>{const el=$('#ck'+n);el.oninput=()=>{setCk({[n.toLowerCase()]:+el.value});el.nextElementSibling.textContent=el.value}});
+  $('#ckPick').onclick=()=>{E.pickCk=c;$('#durum').textContent='🎯 Önizlemede silinecek renge (fon rengine) dokun.';$('#ckPick').textContent='Önizlemeye dokun…'};
+  $('#ckBg').onclick=()=>$('#ckFile').click();
+  $('#ckFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.src=URL.createObjectURL(f);try{await im.decode()}catch{return}c.ck={...(c.ck||ck),bgEl:im,bgFile:f,on:true};renderClipExtra(c);draw()};
+  if($('#ckBgDel'))$('#ckBgDel').onclick=()=>{const n={...c.ck};delete n.bgEl;delete n.bgFile;c.ck=n;renderClipExtra(c);draw()}}
+cv.addEventListener('pointerdown',e=>{const c=E.pickCk;if(!c)return;E.pickCk=null;const r=cv.getBoundingClientRect(),x=Math.round((e.clientX-r.left)/r.width*cv.width),y=Math.round((e.clientY-r.top)/r.height*cv.height);
+  const was=c.ck&&c.ck.on;if(was){c.ck={...c.ck,on:false};draw()}const p=g.getImageData(x,y,1,1).data;const hex='#'+[p[0],p[1],p[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+  c.ck={...(c.ck||{tol:28,soft:14}),col:hex,on:true};$('#durum').textContent='Seçilen renk: '+hex;renderClipExtra(c);draw();e.stopPropagation()},true);
+
+// ================= EFEKT SESLERİ (Newera üretimi) =================
+const SFX=[['whoosh','💨','Whoosh'],['swipe','➡️','Kaydırma'],['pop','🫧','Pop'],['click','🖱','Tık'],['ding','🔔','Ding'],['kaching','💰','Ka-ching'],['boom','💥','Boom'],['riser','📈','Yükselen'],['bildirim','📱','Bildirim'],['deklansor','📸','Deklanşör'],['daktilo','⌨️','Daktilo'],['alkis','👏','Alkış']];
+const sfxCache={};
+async function genSfx(id){if(sfxCache[id])return sfxCache[id];const sr=44100,DUR={whoosh:.8,swipe:.35,pop:.25,click:.08,ding:1.4,kaching:1.3,boom:1.6,riser:2.2,bildirim:.8,deklansor:.4,daktilo:1.2,alkis:2.6}[id]||1;
+  const O=new OfflineAudioContext(1,Math.ceil(sr*DUR),sr),out=O.createGain();out.connect(O.destination);const nb=O.createBuffer(1,sr,sr),nd=nb.getChannelData(0);for(let i=0;i<sr;i++)nd[i]=Math.random()*2-1;
+  const noise=(t,d,type,f0,f1,v,q=1)=>{const s=O.createBufferSource();s.buffer=nb;s.loop=true;const fl=O.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+d);const gn=O.createGain();gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(v,t+d*.35);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(gn);gn.connect(out);s.start(t);s.stop(t+d+.02)};
+  const tone=(t,d,type,f0,f1,v,a=.004)=>{const o=O.createOscillator(),gn=O.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+d);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(v,t+a);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn);gn.connect(out);o.start(t);o.stop(t+d+.02)};
+  const tick=(t,v=.5)=>noise(t,.03,'highpass',3000,5000,v);
+  if(id==='whoosh')noise(0,.8,'bandpass',300,3500,.9,1.2),noise(.25,.5,'bandpass',3500,500,.5,1.2);
+  if(id==='swipe')noise(0,.35,'bandpass',800,5000,.8,1.5);
+  if(id==='pop')tone(0,.12,'sine',300,1100,.8),tick(0,.3);
+  if(id==='click')tick(0,.8),tone(0,.03,'square',2000,0,.15);
+  if(id==='ding')tone(0,1.4,'sine',1318,0,.5),tone(0,1,'sine',2637,0,.18);
+  if(id==='kaching')tick(0,.6),tone(.06,1.2,'sine',1568,0,.4),tone(.16,1.1,'sine',2093,0,.35),noise(.06,.5,'highpass',6000,9000,.25);
+  if(id==='boom')tone(0,1.5,'sine',110,32,1),noise(0,.9,'lowpass',900,80,.7);
+  if(id==='riser')noise(0,2.2,'bandpass',200,6000,.7,3),tone(0,2.2,'sawtooth',110,880,.08,1.6);
+  if(id==='bildirim')tone(0,.3,'sine',880,0,.45),tone(.16,.5,'sine',1175,0,.45);
+  if(id==='deklansor')tick(0,.9),noise(.01,.06,'bandpass',1500,1200,.6,2),tick(.12,.7);
+  if(id==='daktilo')for(let k=0;k<9;k++)tick(k*.12+Math.random()*.04,.5+Math.random()*.4),tone(k*.12,.04,'square',900+Math.random()*400,0,.06);
+  if(id==='alkis')for(let k=0;k<70;k++){const t=Math.random()*2.2;noise(t,.06+Math.random()*.05,'bandpass',1200+Math.random()*2500,1000,.18+Math.random()*.2,.8)}
+  return sfxCache[id]=await O.startRendering()}
+$('#eSfx').innerHTML=SFX.map(s=>`<button data-sfx="${s[0]}"><i>${s[1]}</i>${s[2]}</button>`).join('');
+$('#eSfx').onclick=async e=>{const b=e.target.closest('[data-sfx]');if(!b)return;ensureAudio();const id=b.dataset.sfx,buf=await genSfx(id);const s=SFX.find(x=>x[0]===id);
+  if(ac){const p=ac.createBufferSource();p.buffer=buf;p.connect(master);p.start()}
+  E.voices.push({id:nid('v'),sfx:id,name:s[1]+' '+s[2],buf,at:+E.t.toFixed(2),vol:.9});renderVo();renderTl()};
+$('#eSfxAuto').onclick=async()=>{const buf=await genSfx('whoosh');let s=0,n=0;E.clips.forEach((c,i)=>{if(i>0){E.voices.push({id:nid('v'),sfx:'whoosh',name:'💨 Whoosh',buf,at:+Math.max(0,s-.3).toFixed(2),vol:.7});n++}s+=clen(c)});
+  $('#durum').textContent=n?`${n} geçişe whoosh eklendi.`:'Geçiş yok — en az iki klip gerekli.';renderVo();renderTl()};
+
+// ================= HAZIR ŞABLONLAR =================
+const TPL=[
+ {id:'urun',ad:'Ürün tanıtımı',acik:'4 sahne · enerjik',mus:'enerjik',stk:'🔥',s:[{d:1.6,fx:'zoomin',tr:'yok',t:'{baslik}',pos:'orta',an:'buyu'},{d:2.4,fx:'pan',tr:'flas',t:'{alt}',pos:'alt',an:'yukari'},{d:2.2,fx:'nabiz',tr:'zoom'},{d:2.4,fx:'zoomout',tr:'kaydir',t:'{cta}',pos:'alt',an:'zipla'}]},
+ {id:'indirim',ad:'Kampanya / İndirim',acik:'Hızlı kesmeler · glitch',mus:'house',stk:'💥',s:[{d:1.2,fx:'glitch',tr:'yok',t:'{baslik}',pos:'orta',an:'zipla'},{d:1,fx:'titre',tr:'glitch'},{d:1,fx:'nabiz',tr:'flas',t:'{alt}',pos:'alt',an:'buyu'},{d:1,fx:'glitch',tr:'glitch'},{d:1.8,fx:'zoomin',tr:'zoom',t:'{cta}',pos:'alt',an:'zipla'}]},
+ {id:'luks',ad:'Lüks / Premium',acik:'Yavaş, sinematik',mus:'luks',stk:'💎',s:[{d:3,fx:'sinema',tr:'yok',t:'{baslik}',pos:'orta',an:'belir'},{d:3,fx:'zoomin',tr:'kararma'},{d:3,fx:'isik',tr:'kararma',t:'{alt}',pos:'alt',an:'belir'},{d:3,fx:'zoomout',tr:'bulanik',t:'{cta}',pos:'alt',an:'belir'}]},
+ {id:'oncesonra',ad:'Önce – Sonra',acik:'Dönüşüm göster',mus:'trap',stk:'👉',s:[{d:2.2,fx:'sb',tr:'yok',t:'ÖNCE',pos:'ust',an:'buyu'},{d:2.8,fx:'zoomin',tr:'glitch',t:'SONRA',pos:'ust',an:'zipla'},{d:2,fx:'nabiz',tr:'flas',t:'{cta}',pos:'alt',an:'yukari'}]},
+ {id:'adim',ad:'3 adımda nasıl?',acik:'Eğitici · kurumsal',mus:'kurumsal',stk:'✅',s:[{d:1.8,fx:'zoomin',tr:'yok',t:'{baslik}',pos:'orta',an:'buyu'},{d:2.4,fx:'pan',tr:'kaydir',t:'1. ADIM',pos:'ust',an:'yukari'},{d:2.4,fx:'pan',tr:'kaydir',t:'2. ADIM',pos:'ust',an:'yukari'},{d:2.4,fx:'pan',tr:'kaydir',t:'3. ADIM',pos:'ust',an:'yukari'},{d:2,fx:'zoomout',tr:'flas',t:'{cta}',pos:'alt',an:'zipla'}]},
+ {id:'yemek',ad:'Yemek / Kafe',acik:'Sıcak, iştah açıcı',mus:'lofi',stk:'😍',s:[{d:2.2,fx:'isik',tr:'yok',t:'{baslik}',pos:'ust',an:'belir'},{d:2.4,fx:'zoomin',tr:'bulanik'},{d:2.4,fx:'pan',tr:'kararma',t:'{alt}',pos:'alt',an:'yukari'},{d:2.2,fx:'vintage',tr:'kararma',t:'{cta}',pos:'alt',an:'belir'}]},
+ {id:'tesekkur',ad:'Teşekkür / Yorum',acik:'Duygusal, sıcak',mus:'duygusal',stk:'❤️',s:[{d:3,fx:'vintage',tr:'yok',t:'{baslik}',pos:'orta',an:'belir'},{d:3,fx:'zoomin',tr:'kararma',t:'{alt}',pos:'alt',an:'belir'},{d:3,fx:'isik',tr:'kararma',t:'{cta}',pos:'alt',an:'belir'}]}
+];
+let tplSel='urun';
+function renderTpl(){const P=$('#eP-sablon');const c=cur();
+  P.innerHTML=`<p class="lead" style="margin-top:0">Videolarını/fotoğraflarını ekle, şablonu seç, yazıları yaz — sahneler, efektler, geçişler, müzik ve sticker hazır kurulur.</p>
+  <div class="fx" id="tplL">${TPL.map(t=>`<button data-tpl="${t.id}" aria-pressed="${t.id===tplSel}"><i>${t.stk}</i>${t.ad}<small style="font-weight:500;opacity:.75;font-size:11px">${t.acik}</small></button>`).join('')}</div>
+  <label for="tB">Başlık</label><input id="tB" placeholder="YENİ SEZON" value="${esc(LS.get('nw-tpl-b',''))}">
+  <div class="row"><div><label for="tA">Alt yazı</label><input id="tA" placeholder="Tüm ürünlerde %30" value="${esc(LS.get('nw-tpl-a',''))}"></div><div><label for="tC">Çağrı (CTA)</label><input id="tC" placeholder="Hemen DM at" value="${esc(LS.get('nw-tpl-c',''))}"></div></div>
+  <label style="display:flex;gap:10px;align-items:center;font-weight:500;margin-top:12px"><input type="checkbox" id="tEnd" checked style="width:20px;height:20px"> Sonuna ${esc(c?.ad||'marka')} kapanış kartı ekle</label>
+  <button class="go" id="tApply">✨ Şablonu uygula</button><p class="ph" style="margin-top:6px">Mevcut düzenlemen şablona göre yeniden kurulur; beğenmezsen ↶ ile geri alabilirsin.</p>`;
+  ['B','A','C'].forEach(k=>$('#t'+k).oninput=e=>LS.set('nw-tpl-'+k.toLowerCase(),e.target.value))}
+$('#eP-sablon').onclick=async e=>{const b=e.target.closest('[data-tpl]');if(b){tplSel=b.dataset.tpl;$('#eP-sablon').querySelectorAll('[data-tpl]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(!e.target.closest('#tApply'))return;const T=TPL.find(x=>x.id===tplSel);
+  const seen=new Set(),media=[];for(const c of E.clips)if(!seen.has(c.el)){seen.add(c.el);media.push(c)}
+  if(!media.length){$('#durum').textContent='Önce “+” ile en az bir video ya da fotoğraf ekle.';$('#eFiles').click();return}
+  const txt={baslik:$('#tB').value.trim()||'YENİ',alt:$('#tA').value.trim(),cta:$('#tC').value.trim()||'Hemen DM at'};
+  const btn=$('#tApply');btn.disabled=true;btn.textContent='Kuruluyor…';if(E.playing)edPause();
+  const okTx=s=>s.replace(/\{(\w+)\}/g,(_,k)=>txt[k]||'');let t=0;const clips=[],texts=[];
+  T.s.forEach((s,i)=>{const m=media[i%media.length];const base={id:nid('k'),name:m.name,file:m.file,el:m.el,th:m.th,kind:m.kind,dur:m.dur,speed:1,vol:m.vol??1,b:100,k:100,s:100,fx:s.fx,tr:i?s.tr:'yok',curve:'yok'};
+    let d=s.d;if(m.kind==='video'){const st=Math.min(Math.max(0,m.dur-d),(i*1.3)%Math.max(.01,m.dur));d=Math.min(d,m.dur-st);clips.push({...base,in:st,out:st+d})}else clips.push({...base,in:0,out:d});
+    const tx=s.t&&okTx(s.t);if(tx)texts.push(mkText(tx,t+.1,t+d-.05,s.pos,s.an,s.pos==='orta'));t+=d});
+  E.clips=clips;E.texts=texts.filter(x=>x.text);E.ovs=[];
+  if($('#tEnd').checked){const card=await endCard(E.fmt),c=cur();E.clips.push({id:nid('k'),name:'Kapanış',kind:'image',el:card,th:card.src,dur:60,in:0,out:2.6,speed:1,vol:1,b:100,k:100,s:100,fx:'zoomin',tr:'flas'});
+    E.texts.push(mkText(c?.ad||txt.baslik,t+.15,t+2.6,'orta','buyu',true));if(txt.cta){const x=mkText(txt.cta,t+.6,t+2.6,'alt','yukari');x.size=46;E.texts.push(x)}t+=2.6}
+  E.ovs.push({id:nid('o'),kind:'sticker',txt:T.stk,s:.2,e:Math.min(t,3.2),x:.82,y:.16,w:.16,rot:-8,op:1,an:'zipla'});
+  const st=MUS.find(x=>x.id===T.mus)||MUS[0];try{E.mus={id:st.id,v:0,buf:await genMusic(st,0,8),name:st.ad,vol:.55,off:0};$('#eMusAd').textContent='🎵 '+st.ad}catch{}
+  try{const wb=await genSfx('whoosh');E.voices=E.voices.filter(v=>!v.sfx);let s0=0;E.clips.forEach((c,i)=>{if(i&&c.tr!=='yok'&&c.tr!=='kararma')E.voices.push({id:nid('v'),sfx:'whoosh',name:'💨 Whoosh',buf:wb,at:+Math.max(0,s0-.3).toFixed(2),vol:.55});s0+=clen(c)})}catch{}
+  E.sel=E.clips[0].id;edRender();edSeek(0);btn.disabled=false;btn.textContent='✨ Şablonu uygula';$('#durum').textContent=`✨ “${T.ad}” şablonu kuruldu — ▶ ile izle.`};
 
 // ---- başlat
 setActive(active);route();
