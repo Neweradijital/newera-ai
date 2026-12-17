@@ -275,13 +275,21 @@ input[type=color]{padding:4px;height:48px}
 <section id="v-edit" hidden>
   <button class="back" data-go="araclar">‹ Araçlar</button>
   <div class="stage"><canvas id="eCv" width="720" height="1280"></canvas><div class="eEmpty" id="eEmpty"><div>Video veya fotoğraf ekleyerek başla<br><button class="mini pri" id="eAdd1">+ Medya ekle</button></div></div></div>
-  <div class="ectl"><button class="playb" id="ePlay" aria-label="Oynat"><svg viewBox="0 0 24 24" id="ePlayI"><path d="M7 4l13 8-13 8z"/></svg></button><input type="range" id="eScrub" min="0" max="1" step="0.01" value="0" aria-label="Zaman"><span class="tc" id="eTime">0:00 / 0:00</span></div>
+  <div class="ectl"><button class="playb" id="ePlay" aria-label="Oynat"><svg viewBox="0 0 24 24" id="ePlayI"><path d="M7 4l13 8-13 8z"/></svg></button><input type="range" id="eScrub" min="0" max="1" step="0.01" value="0" aria-label="Zaman"><span class="tc" id="eTime">0:00 / 0:00</span><button class="mini" id="eUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" style="min-width:42px;padding:6px 10px">↶</button><button class="mini" id="eRedo" title="İleri al (Ctrl+Y)" aria-label="İleri al" style="min-width:42px;padding:6px 10px">↷</button></div>
   <div class="tl" id="eTl"></div>
   <div class="trk" id="eTrk"></div>
-  <div class="etabs" role="tablist" id="eTabs"><button data-p="klip" aria-selected="true">Klip</button><button data-p="efekt" aria-selected="false">Efekt</button><button data-p="yazi" aria-selected="false">Yazı</button><button data-p="alt" aria-selected="false">Altyazı</button><button data-p="ses" aria-selected="false">Ses kaydı</button><button data-p="muzik" aria-selected="false">Müzik</button><button data-p="format" aria-selected="false">Format</button></div>
+  <div class="etabs" role="tablist" id="eTabs"><button data-p="klip" aria-selected="true">Klip</button><button data-p="efekt" aria-selected="false">Efekt</button><button data-p="katman" aria-selected="false">Katman</button><button data-p="yazi" aria-selected="false">Yazı</button><button data-p="alt" aria-selected="false">Altyazı</button><button data-p="ses" aria-selected="false">Ses kaydı</button><button data-p="muzik" aria-selected="false">Müzik</button><button data-p="format" aria-selected="false">Format</button><button data-p="proje" aria-selected="false">💾 Proje</button></div>
   <div class="card" id="eP-klip"></div>
   <div class="card" id="eP-efekt" hidden></div>
+  <div class="card" id="eP-katman" hidden></div>
   <div class="card" id="eP-yazi" hidden></div>
+  <div class="card" id="eP-proje" hidden>
+    <p class="lead" style="margin-top:0">Düzenlemeni kaydet, sonra kaldığın yerden devam et. Projeler bu cihazda saklanır; kayıtlı bir projede değişiklikler birkaç saniyede kendiliğinden kaydedilir.</p>
+    <label for="prAd">Proje adı</label><input id="prAd" placeholder="Örn: Mila Ambalaj — Aralık Reels">
+    <div class="bar"><button class="mini pri" id="prKaydet">💾 Kaydet</button><button class="mini" id="prYeni">＋ Yeni boş proje</button></div>
+    <p class="ph" id="prD" style="margin-top:8px"></p>
+    <label>Kayıtlı projeler</label><div class="clist" id="prL"></div>
+  </div>
   <div class="card" id="eP-alt" hidden>
     <div class="bar" style="margin-top:0"><button class="mini pri" id="eAuto">🎙 Otomatik altyazı çıkar</button><select id="eAutoM" aria-label="Doğruluk" style="width:auto;padding:8px 10px"><option>Hızlı</option><option>Daha doğru</option></select></div>
     <p class="ph" id="eAutoD" style="margin:6px 0 4px">Videonun ve ses kayıtlarının konuşmasını dinleyip zamanlı altyazı ekler.</p>
@@ -770,7 +778,7 @@ function setVol(el,v){if(el._g)el._g.gain.value=v;else el.volume=Math.min(1,v)}
 async function decode(file){ensureAudio();if(!ac)throw 0;const ab=await file.arrayBuffer();return await new Promise((r,j)=>{const p=ac.decodeAudioData(ab,r,j);if(p&&p.then)p.then(r,j)})}
 
 // ---- medya ekleme
-async function addFiles(files){for(const f of files){const url=URL.createObjectURL(f);const base={id:nid('k'),name:f.name,speed:1,vol:1,b:100,k:100,s:100,fx:'yok',tr:'yok'};
+async function addFiles(files){for(const f of files){const url=URL.createObjectURL(f);const base={id:nid('k'),file:f,name:f.name,speed:1,vol:1,b:100,k:100,s:100,fx:'yok',tr:'yok'};
   try{if(f.type.startsWith('video')){const el=document.createElement('video');el.src=url;el.playsInline=true;el.preload='auto';
       await new Promise((r,j)=>{el.onloadedmetadata=r;el.onerror=j});let d=el.duration;if(!isFinite(d)){el.currentTime=1e7;await new Promise(r=>el.ondurationchange=r);d=el.duration;el.currentTime=0}
       const c={...base,kind:'video',el,dur:d,in:0,out:d};if(E.clips.length)c.tr=E.defTr||'yok';E.clips.push(c);thumb(c)}
@@ -830,6 +838,7 @@ function draw(){const [bw,bh]=FMT[E.fmt],m=E.q/720;const W=Math.round(bw*m/2)*2,
   if(fx==='isik'){g.save();g.globalCompositeOperation='screen';const x=W*(.2+.6*(.5+.5*Math.sin(lt*.9))),gr=g.createRadialGradient(x,H*.15,0,x,H*.15,Math.max(W,H)*.7);gr.addColorStop(0,'rgba(255,150,60,.55)');gr.addColorStop(.5,'rgba(255,80,40,.15)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);g.restore()}
   if(inT&&tr==='kararma'){g.fillStyle=`rgba(0,0,0,${1-kk})`;g.fillRect(0,0,W,H)}
   if(inT&&tr==='flas'){g.fillStyle=`rgba(255,255,255,${1-kk})`;g.fillRect(0,0,W,H)}
+  drawOvs(W,H);
   for(const x of E.texts)if(E.t>=x.s&&E.t<=x.e)drawText(x,W,H,E.t);
   tick()}
 function tick(){const T=total();$('#eTime').textContent=fmtT(E.t)+' / '+fmtT(T);const sc=$('#eScrub');sc.max=T||1;if(document.activeElement!==sc)sc.value=E.t;if(E.exp)$('#eProg').style.width=(100*E.t/(T||1))+'%'}
@@ -864,13 +873,13 @@ $('#eFiles').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 
 // ---- zaman çizelgesi
 function renderTl(){const T=total()||1;$('#eTl').innerHTML=E.clips.map(c=>{const f=FX.find(x=>x[0]===c.fx);return `<button class="clip" data-k="${c.id}" aria-pressed="${c.id===E.sel}" style="width:${Math.max(64,Math.min(220,clen(c)/T*600))}px;${c.th?`background-image:url(${c.th})`:''}">${c.fx!=='yok'?f[1]:''}<span>${fmtT(clen(c))}${c.speed!==1?' · '+c.speed+'x':''}</span></button>`}).join('')+'<button class="clip add" id="eAdd" aria-label="Medya ekle">+</button>';
-  const tr=[];if(E.mus)tr.push('🎵 '+E.mus.name);E.voices.forEach(v=>tr.push('🎙 '+v.name+' @'+v.at.toFixed(1)+'s'));const nt=E.texts.filter(x=>!x.cap).length,nc=E.texts.filter(x=>x.cap).length;if(nt)tr.push('T '+nt+' yazı');if(nc)tr.push('CC '+nc+' altyazı');
+  const tr=[];if(E.mus)tr.push('🎵 '+E.mus.name);E.voices.forEach(v=>tr.push('🎙 '+v.name+' @'+v.at.toFixed(1)+'s'));const nt=E.texts.filter(x=>!x.cap).length,nc=E.texts.filter(x=>x.cap).length;if(E.ovs.length)tr.push('◧ '+E.ovs.length+' katman');if(nt)tr.push('T '+nt+' yazı');if(nc)tr.push('CC '+nc+' altyazı');
   $('#eTrk').innerHTML=tr.map(x=>`<span>${esc(x)}</span>`).join('')}
 $('#eTl').onclick=e=>{if(e.target.closest('#eAdd'))return $('#eFiles').click();const b=e.target.closest('[data-k]');if(!b)return;E.sel=b.dataset.k;
   let s=0;for(const c of E.clips){if(c.id===E.sel)break;s+=clen(c)}edSeek(s+.01);if(!['klip','efekt'].includes(E.panel))showPanel('klip');edRender()};
 
 // ---- paneller
-function showPanel(p){E.panel=p;document.querySelectorAll('#eTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['klip','efekt','yazi','alt','ses','muzik','format'].forEach(x=>$('#eP-'+x).hidden=x!==p);if(p==='alt')fillSrtArs();if(p==='muzik')renderMus()}
+function showPanel(p){E.panel=p;document.querySelectorAll('#eTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['klip','efekt','katman','yazi','alt','ses','muzik','format','proje'].forEach(x=>$('#eP-'+x).hidden=x!==p);if(p==='alt')fillSrtArs();if(p==='muzik')renderMus();if(p==='proje')renderProj();if(p==='katman')renderOv()}
 $('#eTabs').onclick=e=>{const b=e.target.closest('button');if(b)showPanel(b.dataset.p)};
 const rg=(id,l,min,max,st,v,u)=>`<div class="rg"><label for="${id}">${l}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><output>${v}${u}</output></div>`;
 const selC=()=>E.clips.find(x=>x.id===E.sel);
@@ -954,7 +963,7 @@ function renderVo(){$('#eVoL').innerHTML=E.voices.map(v=>`<div class="card" styl
 $('#eVoL').onclick=e=>{const t=e.target,id=t.dataset.vn||t.dataset.vp||t.dataset.vd;if(!id)return;const v=E.voices.find(x=>x.id===id);
   if(t.dataset.vn)v.at=+E.t.toFixed(1);if(t.dataset.vd)E.voices=E.voices.filter(x=>x!==v);if(t.dataset.vp){edSeek(v.at);edPlay()}renderVo();renderTl()};
 $('#eVoF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#durum').textContent='Ses yükleniyor…';
-  try{const buf=await decode(f);E.voices.push({id:nid('v'),name:f.name.replace(/\.[^.]+$/,'').slice(0,30),buf,at:+E.t.toFixed(1),vol:1.2});$('#durum').textContent='';renderVo();renderTl()}
+  try{const buf=await decode(f);E.voices.push({id:nid('v'),file:f,name:f.name.replace(/\.[^.]+$/,'').slice(0,30),buf,at:+E.t.toFixed(1),vol:1.2});$('#durum').textContent='';renderVo();renderTl()}
   catch{$('#durum').textContent='Bu ses dosyası açılamadı; MP3, M4A veya WAV dene.'}};
 $('#eDuck').onchange=e=>E.duck=e.target.checked;
 $('#eVoMetin').onclick=async()=>{const o=$('#eVoOut'),b=$('#eVoMetin');if(!sample){o.textContent='Yapay zeka bağlı değil.';return}b.disabled=true;b.textContent='Yazıyor…';
@@ -1012,7 +1021,7 @@ $('#eMusL').onclick=async e=>{const b=e.target.closest('button');if(!b||musBusy)
       $('#eMusAd').textContent='🎵 '+E.mus.name+' — telifsiz, Newera üretimi';renderMus();renderTl()}}
   catch{b.textContent=old;$('#durum').textContent='Müzik üretilemedi.'}musBusy=false};
 $('#eMusF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#eMusAd').textContent='Yükleniyor…';
-  try{const buf=await decode(f);if(E.playing)edPause();E.mus={id:'dosya',v:0,buf,name:f.name.replace(/\.[^.]+$/,'').slice(0,30),vol:+$('#eMusV').value,off:0};$('#eMusO').max=Math.floor(buf.duration);
+  try{const buf=await decode(f);if(E.playing)edPause();E.mus={id:'dosya',v:0,file:f,buf,name:f.name.replace(/\.[^.]+$/,'').slice(0,30),vol:+$('#eMusV').value,off:0};$('#eMusO').max=Math.floor(buf.duration);
     $('#eMusAd').textContent='🎵 '+E.mus.name;renderMus();renderTl()}catch{$('#eMusAd').textContent='Bu dosya açılamadı; MP3, M4A veya WAV dene.'}};
 $('#eMusV').oninput=e=>{$('#eMusVo').textContent=Math.round(e.target.value*100)+'%';if(E.mus)E.mus.vol=+e.target.value};
 $('#eMusO').oninput=e=>{$('#eMusOo').textContent=e.target.value;if(E.mus)E.mus.off=+e.target.value};
@@ -1022,7 +1031,7 @@ $('#eMusSil').onclick=()=>{if(E.playing)edPause();E.mus=null;$('#eMusAd').textCo
 $('#eFmt').onchange=e=>{E.fmt=e.target.value;draw()};$('#eFit').onchange=e=>{E.fit=e.target.value;draw()};
 $('#eQ').onchange=e=>{E.q=+e.target.value;draw()};$('#eBg').oninput=e=>{E.bg=e.target.value;draw()};
 
-function edRender(){renderTl();renderClip();renderFx();renderTexts();renderVo()}
+function edRender(){renderTl();renderClip();renderFx();renderTexts();renderVo();renderOv()}
 function edOpen(){edRender();draw()}
 
 // ---- oluştur ve indir
@@ -1116,7 +1125,7 @@ async function buildFilm(j,ph,v,vids={}){if(E.playing)edPause();
   const fm=(v.format.match(/\d+:\d+/)||['9:16'])[0];E.fmt=FMT[fm]?fm:'9:16';$('#eFmt').value=E.fmt;E.fit='cover';$('#eFit').value='cover';
   const imgs=[];for(const p of ph){const im=new Image();im.src=p.url;await im.decode();imgs.push({im,url:p.url})}
   const okFx=new Set(FX.map(f=>f[0])),okTr=new Set(TR.map(x=>x[0])),okAn=new Set(TXA.map(x=>x[0]));
-  E.clips=[];E.texts=[];E.voices=[];let t=0;
+  E.clips=[];E.texts=[];E.voices=[];E.ovs=[];let t=0;
   const seen={};(j.sahneler||[]).slice(0,16).forEach((s,i)=>{const ix=Math.min(imgs.length-1,Math.max(0,parseInt(s.foto)||0)),k=imgs[ix];let d=Math.min(6,Math.max(1,+s.sure||2.5));const vd=vids[ix];
     const tr=i&&okTr.has(s.gecis)?s.gecis:'yok',fx=okFx.has(s.efekt)?s.efekt:'zoomin';
     if(vd){const st=seen[ix]||0;seen[ix]=st+d;const a=st+d<=vd.dur?st:0;d=Math.min(d,vd.dur);
@@ -1151,6 +1160,116 @@ function showVid(blob,prompt,out,ar){const url=URL.createObjectURL(blob);out.inn
   B('✂️ Düzenleyiciye ekle (yazı, müzik, altyazı)',async()=>{E.fmt=ar;$('#eFmt').value=ar;go('t-kurgu');$('#durum').textContent='AI video düzenleyiciye ekleniyor…';await addFiles([new File([blob],'AI video.mp4',{type:'video/mp4'})]);$('#durum').textContent=''})}
 async function vidEl(blob){const el=document.createElement('video');el.src=URL.createObjectURL(blob);el.playsInline=true;el.preload='auto';
   await new Promise((r,j)=>{el.onloadedmetadata=r;el.onerror=j});return el}
+
+// ================= KATMANLAR (logo, resim, sticker) =================
+E.ovs=[];E.osel=null;
+const STK=['🔥','⭐','💯','❤️','😍','🎉','✅','👉','⚡','🛍️','📍','☎️','💥','👑','🚚','🎁','🏷️','💎','📣','👇'];
+const OAN=[['yok','Animasyonsuz'],['belir','Belirerek'],['zipla','Zıplayarak'],['nabiz','Nabız'],['don','Dönerek'],['kay','Kayarak']];
+function drawOvs(W,H){for(const o of E.ovs){if(E.t<o.s||E.t>o.e)continue;const lt=E.t-o.s,k=ease(lt/.35),out=Math.min(1,(o.e-E.t)/.2);
+  let a=o.op*Math.min(1,out),sc=1,rot=o.rot*Math.PI/180,dx=0;
+  if(o.an==='belir')a*=k;if(o.an==='zipla')sc=lt<1.2?1+.35*Math.exp(-lt*5)*Math.cos(lt*16):1;if(o.an==='nabiz')sc=1+.08*Math.sin(lt*6);if(o.an==='don')rot+=(1-k)*Math.PI*1.5;if(o.an==='kay'){dx=(1-k)*W*.6;a*=k}
+  g.save();g.globalAlpha=Math.max(0,a);g.translate(o.x*W+dx,o.y*H);g.rotate(rot);g.scale(sc,sc);
+  if(o.kind==='sticker'){const px=o.w*W;g.font=`${px}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=px*.12;g.fillText(o.txt,0,0)}
+  else if(o.el&&o.el.naturalWidth){const w=o.w*W,h=w*o.el.naturalHeight/o.el.naturalWidth;if(o.round){g.beginPath();g.arc(0,0,Math.min(w,h)/2,0,Math.PI*2);g.clip()}g.drawImage(o.el,-w/2,-h/2,w,h)}
+  g.restore()}}
+function newOv(o){const T=total()||5;const x=Object.assign({id:nid('o'),s:+E.t.toFixed(1),e:+Math.min(T,E.t+4).toFixed(1),x:.5,y:.3,w:.3,rot:0,op:1,an:'belir'},o);if(x.e-x.s<.5)x.e=Math.max(x.s+.5,T);E.ovs.push(x);E.osel=x.id;renderOv();renderTl();draw()}
+function renderOv(){const P=$('#eP-katman');if(!P)return;const o=E.ovs.find(x=>x.id===E.osel);
+  P.innerHTML=`<p class="lead" style="margin-top:0">Videonun üstüne logo, ürün resmi ya da sticker koy. Seçili katmanı önizlemede <b>parmağınla sürükleyerek</b> taşıyabilirsin.</p>
+  <div class="bar" style="margin-top:0"><button class="mini pri" id="oImg">🖼 Logo / resim ekle</button><button class="mini" id="oLogo">Newera logosu</button></div>
+  <label>Sticker</label><div class="chips" id="oStk">${STK.map(s=>`<button type="button" style="font-size:20px;padding:4px 10px">${s}</button>`).join('')}</div>
+  <div class="txl" style="margin-top:12px">${E.ovs.map(x=>`<button class="txi" data-ov="${x.id}" aria-pressed="${x.id===E.osel}"><span>${x.kind==='sticker'?esc(x.txt)+' Sticker':'🖼 '+esc(x.name||'Resim')}</span><small>${x.s.toFixed(1)}–${x.e.toFixed(1)}s</small></button>`).join('')||'<p class="ph">Henüz katman yok.</p>'}</div>`+
+  (o?`<div class="row"><div><label for="oS">Başlangıç (sn)</label><input id="oS" inputmode="decimal" value="${o.s.toFixed(1)}"></div><div><label for="oE">Bitiş (sn)</label><input id="oE" inputmode="decimal" value="${o.e.toFixed(1)}"></div></div>
+  <div class="bar"><button class="mini" data-oa="s">Başlangıç = şimdi</button><button class="mini" data-oa="e">Bitiş = şimdi</button><button class="mini" data-oa="tum">Tüm video boyunca</button></div>
+  ${rg('oW','Boyut',3,100,1,Math.round(o.w*100),'%')}${rg('oX','Yatay',0,100,1,Math.round(o.x*100),'%')}${rg('oY','Dikey',0,100,1,Math.round(o.y*100),'%')}${rg('oR','Döndür',-180,180,1,o.rot,'°')}${rg('oO','Opaklık',10,100,1,Math.round(o.op*100),'%')}
+  <div class="row"><div><label for="oAn">Animasyon</label><select id="oAn">${OAN.map(a=>`<option value="${a[0]}"${o.an===a[0]?' selected':''}>${a[1]}</option>`).join('')}</select></div>${o.kind!=='sticker'?`<div><label style="display:flex;gap:8px;align-items:center;margin-top:40px"><input type="checkbox" id="oRound" ${o.round?'checked':''} style="width:20px;height:20px"> Yuvarlak kırp</label></div>`:'<div></div>'}</div>
+  <div class="bar"><button class="mini" data-oa="ust">Öne getir</button><button class="mini" data-oa="kop">Kopyala</button><button class="mini" data-oa="sil" style="color:#e0483f">Katmanı sil</button></div>`:'')+
+  '<input type="file" id="oFile" accept="image/*" hidden>';
+  if(!o)return;
+  const num=(id,fn)=>{const el=$('#'+id);el.oninput=()=>{fn(+el.value);el.nextElementSibling.textContent=el.value+(id==='oR'?'°':'%');draw()}};
+  num('oW',v=>o.w=v/100);num('oX',v=>o.x=v/100);num('oY',v=>o.y=v/100);num('oR',v=>o.rot=v);num('oO',v=>o.op=v/100);
+  $('#oAn').onchange=e=>{o.an=e.target.value;edSeek(o.s);setTimeout(edPlay,50)};
+  if($('#oRound'))$('#oRound').onchange=e=>{o.round=e.target.checked;draw()};
+  const tm=()=>{o.s=Math.max(0,parseFloat($('#oS').value.replace(',','.'))||0);o.e=Math.max(o.s+.3,parseFloat($('#oE').value.replace(',','.'))||o.s+3);renderTl();draw()};
+  $('#oS').onchange=tm;$('#oE').onchange=tm}
+$('#eP-katman').onclick=e=>{const t=e.target;
+  if(t.closest('#oImg'))return $('#oFile').click();
+  if(t.closest('#oLogo')){const im=new Image();im.onload=()=>newOv({kind:'image',el:im,name:'Newera logosu',src:'cam.webp',w:.22,x:.82,y:.1});im.src='cam.webp';return}
+  const sb=t.closest('#oStk button');if(sb)return newOv({kind:'sticker',txt:sb.textContent,w:.18,an:'zipla'});
+  const li=t.closest('[data-ov]');if(li){E.osel=li.dataset.ov;renderOv();const o=E.ovs.find(x=>x.id===E.osel);if(E.t<o.s||E.t>o.e)edSeek(o.s+.4);return}
+  const a=t.closest('[data-oa]')?.dataset.oa,o=E.ovs.find(x=>x.id===E.osel);if(!a||!o)return;
+  if(a==='s')o.s=+E.t.toFixed(1);if(a==='e')o.e=+E.t.toFixed(1);if(a==='tum'){o.s=0;o.e=+total().toFixed(1)}
+  if(a==='ust'){E.ovs=E.ovs.filter(x=>x!==o);E.ovs.push(o)}
+  if(a==='kop'){const n={...o,id:nid('o'),x:Math.min(.95,o.x+.06),y:Math.min(.95,o.y+.06)};E.ovs.push(n);E.osel=n.id}
+  if(a==='sil'){E.ovs=E.ovs.filter(x=>x!==o);E.osel=null}
+  renderOv();renderTl();draw()};
+$('#eP-katman').onchange=async e=>{if(e.target.id!=='oFile')return;const f=e.target.files[0];e.target.value='';if(!f)return;
+  const im=new Image();im.src=URL.createObjectURL(f);try{await im.decode()}catch{$('#durum').textContent='Resim açılamadı.';return}
+  newOv({kind:'image',el:im,file:f,name:f.name.replace(/\.[^.]+$/,'').slice(0,24),w:.3,x:.5,y:.3})};
+// önizlemede sürükleyerek taşı
+{let drag=null;const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+ cv.addEventListener('pointerdown',e=>{if(E.panel!=='katman')return;const o=E.ovs.find(x=>x.id===E.osel);if(!o)return;const [px,py]=pos(e);drag={o,dx:o.x-px,dy:o.y-py};cv.setPointerCapture(e.pointerId);e.preventDefault()});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;const [px,py]=pos(e);drag.o.x=Math.min(1,Math.max(0,px+drag.dx));drag.o.y=Math.min(1,Math.max(0,py+drag.dy));if(!E.playing)draw()});
+ const end=()=>{if(drag){drag=null;renderOv()}};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+ cv.style.touchAction='none'}
+
+// ================= GERİ AL / İLERİ AL =================
+const UND=[],RED=[];let lastSig='',lastSnap=null,restoring=false;
+const sig=()=>JSON.stringify({c:E.clips.map(c=>[c.id,c.in,c.out,c.speed,c.vol,c.b,c.k,c.s,c.fx,c.tr]),t:E.texts.map(x=>[x.id,x.text,x.s,x.e,x.pos,x.st,x.an,x.col,x.bgc,x.size]),v:E.voices.map(v=>[v.id,v.at,v.vol]),m:E.mus?[E.mus.id,E.mus.v,E.mus.vol,E.mus.off]:0,o:E.ovs.map(o=>[o.id,o.s,o.e,o.x,o.y,o.w,o.rot,o.op,o.an,o.round]),f:[E.fmt,E.fit,E.bg,E.q]});
+const snap=()=>({clips:E.clips.map(c=>({...c})),texts:E.texts.map(x=>({...x})),voices:E.voices.map(v=>({...v})),mus:E.mus?{...E.mus}:null,ovs:E.ovs.map(o=>({...o})),fmt:E.fmt,fit:E.fit,bg:E.bg,q:E.q,sel:E.sel,tsel:E.tsel,osel:E.osel});
+function applySnap(s){restoring=true;if(E.playing)edPause();E.clips=s.clips.map(c=>({...c}));E.texts=s.texts.map(x=>({...x}));E.voices=s.voices.map(v=>({...v}));E.mus=s.mus?{...s.mus}:null;E.ovs=s.ovs.map(o=>({...o}));
+  Object.assign(E,{fmt:s.fmt,fit:s.fit,bg:s.bg,q:s.q,sel:s.sel,tsel:s.tsel,osel:s.osel});$('#eFmt').value=E.fmt;$('#eFit').value=E.fit;$('#eBg').value=E.bg;$('#eQ').value=String(E.q);
+  $('#eMusAd').textContent=E.mus?'🎵 '+E.mus.name:'Müzik yok.';edRender();edSeek(Math.min(E.t,total()));lastSig=sig();lastSnap=snap();restoring=false;undoBtns()}
+function undoBtns(){$('#eUndo').disabled=!UND.length;$('#eRedo').disabled=!RED.length}
+setInterval(()=>{if(restoring||$('#v-edit').hidden||E.playing||E.exp)return;const s=sig();if(s===lastSig)return;
+  if(lastSnap&&lastSig){UND.push(lastSnap);if(UND.length>60)UND.shift();RED.length=0}lastSig=s;lastSnap=snap();undoBtns();projDirty()},500);
+function edUndo(){if(!UND.length)return;RED.push(snap());applySnap(UND.pop())}
+function edRedo(){if(!RED.length)return;UND.push(snap());applySnap(RED.pop())}
+$('#eUndo').onclick=edUndo;$('#eRedo').onclick=edRedo;undoBtns();
+document.addEventListener('keydown',e=>{if($('#v-edit').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?edRedo():edUndo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();edRedo()}
+  else if(e.key===' '&&!e.repeat&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();E.playing?edPause():edPlay()}});
+
+// ================= PROJE KAYDETME (cihazda, IndexedDB) =================
+let idb=null,curProj=null,dirtyT=0;
+function dbOpen(){if(idb)return idb;idb=new Promise((r,j)=>{const q=indexedDB.open('newera-projeler',1);q.onupgradeneeded=()=>{q.result.createObjectStore('p',{keyPath:'id'});q.result.createObjectStore('m')};q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});return idb}
+async function tx(store,mode,fn){const d=await dbOpen();return await new Promise((r,j)=>{const t=d.transaction(store,mode);const res=fn(t.objectStore(store));t.oncomplete=()=>r(res&&res.result!==undefined?res.result:res);t.onerror=()=>j(t.error);t.onabort=()=>j(t.error)})}
+const dbGet=(s,k)=>tx(s,'readonly',o=>o.get(k)),dbAll=s=>tx(s,'readonly',o=>o.getAll()),dbPut=(s,v,k)=>tx(s,'readwrite',o=>k===undefined?o.put(v):o.put(v,k)),dbDel=(s,k)=>tx(s,'readwrite',o=>o.delete(k));
+async function blobOf(x){if(x.file)return x.file;const src=x.el?.src||x.src||x.th;if(!src)return null;try{return await (await fetch(src)).blob()}catch{return null}}
+async function projSave(name){if(!E.clips.length&&!E.ovs.length){$('#prD').textContent='Kaydedilecek bir şey yok.';return}
+  const id=curProj?.id||nid('p');const mk=(p,i)=>id+':'+p+i;const media=[];
+  const byEl=new Map();const clips=[];for(const [i,c] of E.clips.entries()){const {el,file,...rest}=c;let key=c._mk||byEl.get(c.el);if(!key){key=mk('c',i+'-'+c.id);const b=await blobOf(c);if(b)media.push([key,b])}byEl.set(c.el,key);c._mk=key;clips.push({...rest,_mk:key})}
+  const ovs=[];for(const [i,o] of E.ovs.entries()){const {el,file,...rest}=o;if(o.kind==='sticker'){ovs.push(rest);continue}let key=o._mk;if(!key){key=mk('o',i+'-'+o.id);const b=await blobOf(o);if(b)media.push([key,b])}o._mk=key;ovs.push({...rest,_mk:key})}
+  const voices=[];for(const [i,v] of E.voices.entries()){const {buf,file,...rest}=v;let key=v._mk;if(!key&&file){key=mk('v',i+'-'+v.id);media.push([key,file])}v._mk=key;voices.push({...rest,_mk:key})}
+  let mus=null;if(E.mus){const {buf,file,...rest}=E.mus;let key=E.mus._mk;if(E.mus.id==='dosya'&&!key&&file){key=mk('m',0);media.push([key,file])}E.mus._mk=key;mus={...rest,_mk:key}}
+  $('#prD').textContent='Kaydediliyor…';
+  try{for(const [k,b] of media)await dbPut('m',b,k);
+    const p={id,name:name||curProj?.name||'Proje '+new Date().toLocaleString('tr-TR'),client:active,t:Date.now(),thumb:cv.toDataURL('image/jpeg',.5),dur:total(),
+      st:{clips,texts:E.texts,voices,mus,ovs,fmt:E.fmt,fit:E.fit,bg:E.bg,q:E.q,duck:E.duck}};
+    await dbPut('p',p);curProj={id,name:p.name};$('#prAd').value=p.name;$('#prD').textContent='✓ Kaydedildi: '+p.name;renderProj()}
+  catch(e){$('#prD').textContent='Kaydedilemedi: '+(e?.name==='QuotaExceededError'?'cihazda yer kalmadı, eski projeleri sil.':(e?.message||e))}}
+async function projLoad(id){const p=await dbGet('p',id);if(!p)return;if(E.playing)edPause();$('#prD').textContent='Proje açılıyor…';
+  const url=async k=>{const b=k&&await dbGet('m',k);return b?URL.createObjectURL(b):null},blob=k=>k?dbGet('m',k):null;
+  const elBy={};const clips=[];for(const c of p.st.clips){if(elBy[c._mk]){clips.push({...c,el:elBy[c._mk]});continue}const u=await url(c._mk);if(!u)continue;let el;
+    if(c.kind==='video'){el=document.createElement('video');el.src=u;el.playsInline=true;el.preload='auto';await new Promise(r=>{el.onloadedmetadata=r;el.onerror=r})}else{el=new Image();el.src=u;try{await el.decode()}catch{}}
+    elBy[c._mk]=el;clips.push({...c,el})}
+  const ovs=[];for(const o of p.st.ovs||[]){if(o.kind==='sticker'){ovs.push({...o});continue}const u=o.src&&!o._mk?o.src:await url(o._mk);if(!u)continue;const el=new Image();el.src=u;try{await el.decode()}catch{}ovs.push({...o,el})}
+  ensureAudio();const voices=[];for(const v of p.st.voices||[]){const b=await blob(v._mk);if(!b)continue;try{voices.push({...v,file:b,buf:await decode(b)})}catch{}}
+  let mus=null;const m=p.st.mus;if(m){try{if(m.id==='dosya'){const b=await blob(m._mk);if(b)mus={...m,file:b,buf:await decode(b)}}else{const st=MUS.find(x=>x.id===m.id);if(st)mus={...m,buf:await genMusic(st,m.v||0,8)}}}catch{}}
+  UND.length=0;RED.length=0;
+  Object.assign(E,{clips,texts:p.st.texts||[],voices,mus,ovs,fmt:p.st.fmt,fit:p.st.fit,bg:p.st.bg,q:p.st.q||720,duck:p.st.duck!==false,sel:clips[0]?.id||null,tsel:null,osel:null,t:0});
+  $('#eFmt').value=E.fmt;$('#eFit').value=E.fit;$('#eBg').value=E.bg;$('#eQ').value=String(E.q);$('#eDuck').checked=E.duck;$('#eMusAd').textContent=mus?'🎵 '+mus.name:'Müzik yok.';
+  curProj={id:p.id,name:p.name};$('#prAd').value=p.name;edRender();edSeek(0);lastSig=sig();lastSnap=snap();undoBtns();$('#prD').textContent='✓ Açıldı: '+p.name}
+async function projDel(id){const p=await dbGet('p',id);if(!p)return;const keys=[...(p.st.clips||[]),...(p.st.ovs||[]),...(p.st.voices||[]),p.st.mus||{}].map(x=>x._mk).filter(Boolean);
+  for(const k of keys)await dbDel('m',k);await dbDel('p',id);if(curProj?.id===id)curProj=null;renderProj()}
+async function renderProj(){const L=$('#prL');if(!L)return;let ps=[];try{ps=(await dbAll('p')).sort((a,b)=>b.t-a.t)}catch{L.innerHTML='<p class="ph">Bu tarayıcıda proje kaydı kullanılamıyor.</p>';return}
+  L.innerHTML=ps.length?ps.map(p=>{const c=clients.find(x=>x.id===p.client);return `<div class="cl${curProj?.id===p.id?' on':''}" style="padding:8px 10px"><div class="av" style="background:#000 center/cover;background-image:url(${p.thumb});width:46px;height:46px"></div><div><b>${esc(p.name)}</b><small>${esc(c?.ad||'Genel')} · ${fmtT(p.dur||0)} · ${new Date(p.t).toLocaleDateString('tr-TR')}</small></div><button class="mini pri" data-pa="${p.id}">Aç</button><button class="mini" data-pd="${p.id}" aria-label="Sil">🗑</button></div>`}).join(''):'<p class="ph">Henüz kayıtlı proje yok.</p>'}
+let pdConfirm=null;
+$('#eP-proje').onclick=async e=>{const t=e.target;
+  if(t.closest('#prKaydet'))return projSave($('#prAd').value.trim());
+  if(t.closest('#prYeni')){if(E.playing)edPause();curProj=null;Object.assign(E,{clips:[],texts:[],voices:[],mus:null,ovs:[],sel:null,tsel:null,osel:null,t:0});UND.length=0;RED.length=0;$('#prAd').value='';$('#eMusAd').textContent='Müzik yok.';edRender();draw();lastSig=sig();lastSnap=snap();undoBtns();renderProj();$('#prD').textContent='Yeni boş proje.';return}
+  const a=t.closest('[data-pa]');if(a)return projLoad(a.dataset.pa);
+  const d=t.closest('[data-pd]');if(d){if(pdConfirm!==d.dataset.pd){pdConfirm=d.dataset.pd;d.textContent='Emin misin?';setTimeout(()=>{if(pdConfirm===d.dataset.pd){pdConfirm=null;renderProj()}},3000);return}pdConfirm=null;projDel(d.dataset.pd)}};
+function projDirty(){if(!curProj)return;clearTimeout(dirtyT);dirtyT=setTimeout(()=>{if(curProj&&!E.playing&&!E.exp)projSave(curProj.name)},4000)}
 
 // ---- başlat
 setActive(active);route();
